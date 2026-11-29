@@ -25,6 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             return res.status(404).json({ success: false, error: 'Idée introuvable' });
         }
 
+        await res.revalidate('/ideas').catch(() => undefined);
         return res.status(200).json({ success: true, idea });
     } catch (e) {
         console.error('Error in /api/idea/[id]/vote:', e);
