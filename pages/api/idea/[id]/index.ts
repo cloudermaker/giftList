@@ -26,11 +26,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             if (body.done !== undefined) {
                 idea = await setIdeaDone(id, body.done);
             }
+            await res.revalidate('/ideas').catch(() => undefined);
             return res.status(200).json({ success: true, idea });
         }
 
         if (req.method === 'DELETE') {
             await deleteIdea(id);
+            await res.revalidate('/ideas').catch(() => undefined);
             return res.status(200).json({ success: true });
         }
 

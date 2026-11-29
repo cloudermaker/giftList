@@ -222,7 +222,8 @@ const IdeasPage = ({ ideas }: { ideas: TIdeaItem[] }) => {
     );
 };
 
-export async function getServerSideProps() {
+// Cache 1 h ; recalculé à la demande à la création/modération d'une idée
+export async function getStaticProps() {
     const ideas = await getIdeas();
 
     return {
@@ -233,7 +234,8 @@ export async function getServerSideProps() {
                 updatedAt: idea.updatedAt.toISOString(),
                 doneAt: idea.doneAt ? idea.doneAt.toISOString() : null
             }))
-        }
+        },
+        revalidate: 3600
     };
 }
 

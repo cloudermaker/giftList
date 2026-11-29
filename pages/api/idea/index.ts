@@ -30,6 +30,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             }
 
             const idea = await createIdea(parsed.title, parsed.description);
+            await res.revalidate('/ideas').catch(() => undefined);
             return res.status(201).json({ success: true, idea });
         }
 
