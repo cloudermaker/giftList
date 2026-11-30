@@ -5,9 +5,20 @@ import { TwitterIcon } from '../icons/twitter';
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
 import jsonPackage from '@/package.json';
 
-const FooterLink = ({ href, emoji, children }: { href: string; emoji: string; children: ReactNode }) => (
+const FooterLink = ({
+    href,
+    emoji,
+    children,
+    prefetch
+}: {
+    href: string;
+    emoji: string;
+    children: ReactNode;
+    prefetch?: boolean;
+}) => (
     <Link
         href={href}
+        prefetch={prefetch}
         className="flex items-center text-sm font-medium text-neutral-700 hover:text-rougeNoel active:scale-95 transition-all duration-300"
     >
         <span className="mr-1.5">{emoji}</span>
@@ -44,7 +55,7 @@ export const CustomFooter = () => {
                         <FooterLink href="/help" emoji="❓">
                             Aide
                         </FooterLink>
-                        <FooterLink href="/ideas" emoji="💡">
+                        <FooterLink href="/ideas" emoji="💡" prefetch={false}>
                             Idées
                         </FooterLink>
                         <FooterLink href="/mentions-legales" emoji="⚖️">
