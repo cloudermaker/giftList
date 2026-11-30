@@ -7,6 +7,8 @@ import CustomButton from '@/components/atoms/customButton';
 import AxiosWrapper from '@/lib/wrappers/axiosWrapper';
 import { getIdeas } from '@/lib/db/ideaManager';
 import { TIdeaApiResult } from '@/pages/api/idea';
+import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
+import Link from 'next/link';
 
 type TIdeaItem = Omit<Idea, 'createdAt' | 'updatedAt' | 'doneAt'> & { createdAt: string; doneAt: string | null };
 
@@ -30,6 +32,7 @@ const IdeasPage = ({ ideas }: { ideas: TIdeaItem[] }) => {
     const [description, setDescription] = useState('');
     const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const { connectedUser } = useCurrentUser();
 
     // localStorage lu après le montage (évite un mismatch d'hydratation)
     useEffect(() => {
@@ -47,7 +50,7 @@ const IdeasPage = ({ ideas }: { ideas: TIdeaItem[] }) => {
 
     const submitIdea = async () => {
         if (!title.trim()) {
-            setFeedback({ ok: false, text: 'Donnez un titre à votre idée.' });
+            setFeedback({ ok: false, text: 'Donnez un titre à votre suggestion.' });
             return;
         }
         setSubmitting(true);
@@ -62,9 +65,9 @@ const IdeasPage = ({ ideas }: { ideas: TIdeaItem[] }) => {
                 ]);
                 setTitle('');
                 setDescription('');
-                setFeedback({ ok: true, text: 'Merci ! Votre idée est en ligne.' });
+                setFeedback({ ok: true, text: 'Merci ! Votre suggestion est en ligne.' });
             } else {
-                setFeedback({ ok: false, text: data?.error || "Impossible d'envoyer l'idée." });
+                setFeedback({ ok: false, text: data?.error || "Impossible d'envoyer la suggestion." });
             }
         } finally {
             setSubmitting(false);
@@ -97,34 +100,43 @@ const IdeasPage = ({ ideas }: { ideas: TIdeaItem[] }) => {
     return (
         <Layout>
             <SEO
-                title="Boîte à idées"
-                description="Proposez vos idées pour améliorer Ma liste de cadeaux et votez pour celles des autres."
+                title="Améliorer le site"
+                description="Proposez des améliorations du site Ma liste de cadeaux et votez pour celles des autres."
                 canonicalPath="/ideas"
                 noIndex
             />
             <div className="max-w-3xl mx-auto py-8">
                 <div className="mb-8 text-center">
                     <div className="text-4xl mb-2" role="img" aria-hidden="true">
-                        💡
+                        🛠️
                     </div>
-                    <PageTitle className="mb-2">Boîte à idées</PageTitle>
+                    <PageTitle className="mb-2">Améliorer le site</PageTitle>
                     <p className="text-sm text-fg-faint">
-                        Une envie, une amélioration ? Proposez votre idée et votez pour celles des autres — les plus populaires
-                        seront réalisées en priorité.
+                        Une fonctionnalité manque, quelque chose ne va pas ? Proposez une amélioration du site et votez pour
+                        celles des autres — les plus populaires seront réalisées en priorité.
                     </p>
                 </div>
 
-                {/* Proposer une idée */}
+                <div className="mb-6 rounded-xl border border-line bg-surface p-4 text-sm text-fg-muted" role="note">
+                    <strong>Cette page sert à améliorer le site, pas à ajouter un cadeau.</strong> Pour ajouter un cadeau à
+                    votre liste, rendez-vous sur{' '}
+                    <Link href={connectedUser ? `/giftList/${connectedUser.userId}` : '/'} className="underline">
+                        Ma liste
+                    </Link>
+                    .
+                </div>
+
+                {/* Proposer une amélioration */}
                 <div className="item mb-8">
                     <div className="input-group">
                         <label htmlFor="ideaTitleInput" className="input-label">
-                            Mon idée :
+                            Ma suggestion pour le site :
                         </label>
                         <input
                             id="ideaTitleInput"
                             className="input-field"
                             maxLength={100}
-                            placeholder="Ex : pouvoir ajouter une photo sur un cadeau"
+                            placeholder="Ex : pouvoir trier les cadeaux par prix"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                         />
@@ -147,7 +159,7 @@ const IdeasPage = ({ ideas }: { ideas: TIdeaItem[] }) => {
                         <p className={`text-sm mb-2 ${feedback.ok ? 'text-vertNoel' : 'text-rougeNoel'}`}>{feedback.text}</p>
                     )}
                     <CustomButton variant="green" onClick={submitIdea} disabled={submitting || !title.trim()}>
-                        Proposer mon idée
+                        Proposer ma suggestion
                     </CustomButton>
                 </div>
 
@@ -160,7 +172,7 @@ const IdeasPage = ({ ideas }: { ideas: TIdeaItem[] }) => {
                             checked={showDone}
                             onChange={() => setShowDone((v) => !v)}
                         />
-                        Afficher les idées déjà réalisées
+                        Afficher les suggestions déjà réalisées
                     </label>
                     <label className="flex w-full sm:w-auto items-center gap-2 text-sm text-fg-muted">
                         <span className="whitespace-nowrap shrink-0">Trier par</span>
@@ -181,8 +193,8 @@ const IdeasPage = ({ ideas }: { ideas: TIdeaItem[] }) => {
                 {/* Liste */}
                 {visibleIdeas.length === 0 && (
                     <div className="text-center py-12">
-                        <p className="text-4xl mb-3">💡</p>
-                        <p className="text-sm text-fg-subtle">Aucune idée pour le moment — proposez la première !</p>
+                        <p className="text-4xl mb-3">🛠️</p>
+                        <p className="text-sm text-fg-subtle">Aucune suggestion pour le moment — proposez la première !</p>
                     </div>
                 )}
                 {visibleIdeas.map((idea) => {
@@ -204,7 +216,7 @@ const IdeasPage = ({ ideas }: { ideas: TIdeaItem[] }) => {
                                 </div>
                                 <button
                                     onClick={() => toggleVote(idea)}
-                                    aria-label={hasVoted ? 'Retirer mon vote' : 'Voter pour cette idée'}
+                                    aria-label={hasVoted ? 'Retirer mon vote' : 'Voter pour cette suggestion'}
                                     className={`shrink-0 flex items-center gap-2 px-5 py-3 rounded-xl text-base font-semibold border-2 transition-colors ${
                                         hasVoted
                                             ? 'bg-vertNoel text-white border-vertNoel'

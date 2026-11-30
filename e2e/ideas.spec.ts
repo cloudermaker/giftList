@@ -32,19 +32,19 @@ test.describe.serial('Boîte à idées', () => {
 
     test('un visiteur non connecté propose une idée puis vote et retire son vote', async ({ page }) => {
         await page.goto('/ideas');
-        await expect(page.locator('h1')).toHaveText('Boîte à idées');
+        await expect(page.locator('h1')).toHaveText('Améliorer le site');
 
         await page.locator('#ideaTitleInput').fill(ideaTitle);
         await page.locator('#ideaDescriptionInput').fill('Une description de test');
-        await page.getByRole('button', { name: 'Proposer mon idée' }).click();
-        await expect(page.getByText('Merci ! Votre idée est en ligne.')).toBeVisible();
+        await page.getByRole('button', { name: 'Proposer ma suggestion' }).click();
+        await expect(page.getByText('Merci ! Votre suggestion est en ligne.')).toBeVisible();
 
         const ideaRow = page.locator('.item', { hasText: ideaTitle });
         await expect(ideaRow).toBeVisible();
-        await expect(ideaRow.getByRole('button', { name: 'Voter pour cette idée' })).toHaveText(/👍 0/);
+        await expect(ideaRow.getByRole('button', { name: 'Voter pour cette suggestion' })).toHaveText(/👍 0/);
 
         // Vote
-        await ideaRow.getByRole('button', { name: 'Voter pour cette idée' }).click();
+        await ideaRow.getByRole('button', { name: 'Voter pour cette suggestion' }).click();
         await expect(ideaRow.getByRole('button', { name: 'Retirer mon vote' })).toHaveText(/👍 1/);
 
         // Le vote est mémorisé après rechargement (dédup par navigateur)
@@ -54,7 +54,7 @@ test.describe.serial('Boîte à idées', () => {
 
         // Retrait du vote
         await rowAfterReload.getByRole('button', { name: 'Retirer mon vote' }).click();
-        await expect(rowAfterReload.getByRole('button', { name: 'Voter pour cette idée' })).toHaveText(/👍 0/);
+        await expect(rowAfterReload.getByRole('button', { name: 'Voter pour cette suggestion' })).toHaveText(/👍 0/);
     });
 
     test('une idée réalisée est masquée par défaut et visible via le filtre', async ({ page }) => {
@@ -68,7 +68,7 @@ test.describe.serial('Boîte à idées', () => {
         await page.goto('/ideas');
         await expect(page.locator('.item', { hasText: ideaTitle })).toHaveCount(0);
 
-        await page.getByText('Afficher les idées déjà réalisées').click();
+        await page.getByText('Afficher les suggestions déjà réalisées').click();
         const row = page.locator('.item', { hasText: ideaTitle });
         await expect(row).toBeVisible();
         await expect(row.getByText(/✅ Réalisée le/)).toBeVisible();

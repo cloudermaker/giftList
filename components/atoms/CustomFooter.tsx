@@ -64,8 +64,8 @@ export const CustomFooter = () => {
                         <FooterLink href="/help" emoji="❓">
                             Aide
                         </FooterLink>
-                        <FooterLink href="/ideas" emoji="💡" prefetch={false}>
-                            Idées
+                        <FooterLink href="/ideas" emoji="🛠️" prefetch={false}>
+                            Améliorer le site
                         </FooterLink>
                         <FooterLink href="/mentions-legales" emoji="⚖️">
                             Mentions légales

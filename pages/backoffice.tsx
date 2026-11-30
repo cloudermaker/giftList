@@ -559,7 +559,7 @@ const IdeasAdmin = () => {
 
     return (
         <div className="mt-12">
-            <h2 className="text-base font-semibold text-fg-muted uppercase tracking-wide mb-4">Boîte à idées</h2>
+            <h2 className="text-base font-semibold text-fg-muted uppercase tracking-wide mb-4">Améliorer le site</h2>
             {loaded && ideas.length === 0 && <p className="text-sm text-fg-subtle">Aucune idée proposée.</p>}
             {ideas.map((idea) => (
                 <div className="item" key={idea.id}>
