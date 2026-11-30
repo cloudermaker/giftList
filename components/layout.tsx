@@ -1,6 +1,5 @@
 import { ReactNode } from 'react';
 import { CustomFooter } from './atoms/CustomFooter';
-import { IdeasFab } from './atoms/IdeasFab';
 import { CustomHeader, EHeader } from './customHeader';
 import { Logo } from './Logo';
 import { ThemeToggle } from './atoms/ThemeToggle';
@@ -131,7 +130,6 @@ export const Layout = ({
                 <div className="max-w-4xl mx-auto px-4">{children}</div>
             </div>
 
-            <IdeasFab />
             <CustomFooter />
         </div>
     );
