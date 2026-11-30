@@ -5,6 +5,8 @@ import { createGroup, deleteCurrentGroup, gotoUntilVisible, readSession, uniqueN
  * Flux cœur du produit : cadeaux, réservation secrète, invitation, gestion des membres.
  * Un seul groupe (Alice admin + Bob membre) partagé par les tests, exécutés en série.
  */
+const TODAY = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'Europe/Paris' }).format(new Date());
+
 test.describe.serial('Cadeaux et réservations', () => {
     let ctxA: BrowserContext;
     let ctxB: BrowserContext;
@@ -57,13 +59,87 @@ test.describe.serial('Cadeaux et réservations', () => {
         await pageA.locator('.item', { hasText: 'Cadeau Test' }).click();
         await pageA.getByRole('button', { name: 'Modifier' }).click();
         await pageA.locator('#giftFormNameInput').fill('Cadeau Modifié');
+        // Attendre la réponse du serveur avant de recharger (sinon le reload annule l'enregistrement)
+        const saved = pageA.waitForResponse((r) => r.url().includes('/api/gift/') && r.request().method() === 'PATCH');
         await pageA.getByRole('button', { name: 'Valider' }).click();
+        expect((await saved).ok()).toBeTruthy();
         await waitForToastGone(pageA);
         await expect(pageA.getByText('Cadeau Modifié', { exact: true })).toBeVisible();
 
         // Persistance : un reload re-lit la base, pas seulement l'état local
         await pageA.reload();
         await expect(pageA.locator('.item', { hasText: 'Cadeau Modifié' })).toBeVisible();
+    });
+
+    test('Alice voit quand son cadeau a été ajouté', async () => {
+        await pageA.locator('.item', { hasText: 'Cadeau Modifié' }).click();
+        await pageA.getByRole('button', { name: 'Dates du cadeau' }).click();
+        const dates = pageA.getByRole('dialog', { name: 'Dates du cadeau' });
+        await expect(dates.getByText(`Ajouté le ${TODAY}`)).toBeVisible();
+        // Ajouté et modifié le même jour : seule la date d'ajout s'affiche
+        await expect(dates.getByText(/Modifié le/)).toHaveCount(0);
+        await expect(dates.getByText(/Réservé le/)).toHaveCount(0);
+
+        // « ? » et ✕ alignés
+        const help = await pageA.getByRole('button', { name: 'Dates du cadeau' }).boundingBox();
+        const cross = await pageA.getByText('✕', { exact: true }).boundingBox();
+        expect(Math.abs(help!.y + help!.height / 2 - (cross!.y + cross!.height / 2))).toBeLessThanOrEqual(1);
+
+        // La petite fiche s'ouvre juste sous le « ? »
+        const box = await dates.boundingBox();
+        expect(box!.y - (help!.y + help!.height)).toBeLessThanOrEqual(12);
+
+        // Un clic ailleurs dans la fiche referme la petite fiche, pas la grande
+        await pageA.getByRole('heading', { name: 'Cadeau Modifié' }).click();
+        await expect(dates).toBeHidden();
+        await pageA.getByRole('button', { name: 'Fermer' }).click();
+    });
+
+    test('avec un nom très long, la petite fiche des dates reste collée au « ? »', async () => {
+        const longName = 'Un cadeau au nom vraiment très long pour remplir plusieurs lignes dans la fiche '.repeat(2).trim();
+        await pageA.goto(`/giftList/${aliceUserId}`);
+        await pageA.getByRole('button', { name: 'Ajouter un cadeau' }).first().click();
+        await pageA.locator('#giftFormNameInput').fill(longName);
+        await pageA.getByRole('button', { name: 'Créer' }).click();
+        await waitForToastGone(pageA);
+
+        await pageA.locator('.item', { hasText: longName }).click();
+        const help = pageA.getByRole('button', { name: 'Dates du cadeau' });
+        await help.click();
+        const helpBox = (await help.boundingBox())!;
+        const datesBox = (await pageA.getByRole('dialog', { name: 'Dates du cadeau' }).boundingBox())!;
+        expect(datesBox.y - (helpBox.y + helpBox.height)).toBeLessThanOrEqual(12);
+
+        await pageA.getByRole('button', { name: 'Supprimer' }).click();
+        await pageA.locator('.swal2-confirm').click();
+        await expect(pageA.locator('.item', { hasText: longName })).toHaveCount(0);
+    });
+
+    test('réordonner la liste ne change pas la date de modification', async () => {
+        await pageA.goto(`/giftList/${aliceUserId}`);
+        await pageA.getByRole('button', { name: 'Ajouter un cadeau' }).first().click();
+        await pageA.locator('#giftFormNameInput').fill('Cadeau Second');
+        await pageA.getByRole('button', { name: 'Créer' }).click();
+        await waitForToastGone(pageA);
+        await gotoUntilVisible(pageA, `/giftList/${aliceUserId}`, 'Cadeau Second');
+
+        const gifts: { id: string; updatedAt: string }[] = await pageA.evaluate(
+            () => (window as any).__NEXT_DATA__.props.pageProps.giftList
+        );
+        const reordered = [...gifts].reverse().map((g, i) => ({ ...g, order: i + 1, name: 'Écrasé' }));
+        const res = await pageA.request.post('/api/gift', {
+            data: { gifts: reordered, initiatorUserId: aliceUserId, userGiftId: aliceUserId }
+        });
+        expect(res.ok()).toBeTruthy();
+
+        for (const gift of gifts) {
+            const after = (await (await pageA.request.get(`/api/gift?giftId=${gift.id}`)).json()).gift;
+            expect(after.updatedAt).toBe(gift.updatedAt);
+            // Le réordonnancement ne touche que l'ordre, jamais le contenu
+            expect(after.name).not.toBe('Écrasé');
+        }
+
+        await pageA.request.delete(`/api/gift/${gifts.find((g: any) => g.name === 'Cadeau Second')!.id}`);
     });
 
     test('Bob réserve le cadeau en secret : Alice ne voit rien', async () => {
@@ -85,6 +161,14 @@ test.describe.serial('Cadeaux et réservations', () => {
         await expect(pageA.getByText('Cadeau Modifié', { exact: true })).toBeVisible();
         await expect(pageA.getByText('Pris', { exact: true })).toHaveCount(0);
         await expect(pageA.getByText('Bob')).toHaveCount(0);
+        // Ni dans les données de la page
+        expect(await pageA.content()).not.toContain('takenAt');
+
+        // Bob voit quand il l'a réservé
+        await pageB.locator('.item', { hasText: 'Cadeau Modifié' }).click();
+        await pageB.getByRole('button', { name: 'Dates du cadeau' }).click();
+        await expect(pageB.getByRole('dialog', { name: 'Dates du cadeau' }).getByText(`Réservé le ${TODAY}`)).toBeVisible();
+        await pageB.getByRole('button', { name: 'Fermer' }).click();
     });
 
     test('Bob marque sa réservation comme achetée : Alice ne voit rien', async () => {
@@ -141,12 +225,13 @@ test.describe.serial('Cadeaux et réservations', () => {
         await gotoUntilVisible(pageB, `/giftList/${aliceUserId}`, longName);
         await pageB.locator('.item', { hasText: longName }).click();
         await pageB.getByRole('button', { name: 'Je prends ce cadeau' }).click();
+        await expect(pageB.getByText('Cadeau réservé !')).toBeVisible();
         await waitForToastGone(pageB);
 
         const bobSession = await readSession(pageB);
         await pageB.setViewportSize({ width: 375, height: 812 });
         await gotoUntilVisible(pageB, `/takenGiftList/${bobSession!.userId}`, longName);
-        const name =pageB.locator('.item span.font-medium', { hasText: longName });
+        const name = pageB.locator('.item span.font-medium', { hasText: longName });
         await expect(name).toBeVisible();
         // Pas de troncature : le texte tient dans sa boîte
         expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
@@ -209,11 +294,14 @@ test.describe.serial('Cadeaux et réservations', () => {
         await pageA.locator('.item', { hasText: 'Casque audio' }).click();
         // L'admin garde Modifier/Supprimer et peut réserver
         await expect(pageA.getByRole('button', { name: 'Modifier' })).toBeVisible();
+        // Attendre la réponse serveur (toast) : la fiche ne se ferme qu'après, et un appel en cours serait coupé par la navigation suivante
         await pageA.getByRole('button', { name: 'Je prends ce cadeau' }).click();
+        await expect(pageA.getByText('Cadeau réservé !')).toBeVisible();
+        await expect(pageA.getByRole('button', { name: 'Fermer' })).toHaveCount(0);
         await waitForToastGone(pageA);
         await pageA.locator('.item', { hasText: 'Casque audio' }).click();
         await pageA.getByRole('button', { name: 'Je ne prends plus ce cadeau' }).click();
-        await expect(pageA.getByRole('button', { name: 'Je prends ce cadeau' })).toBeVisible();
+        await expect(pageA.getByText('Cadeau libéré !')).toBeVisible();
         await waitForToastGone(pageA);
     });
 
@@ -244,7 +332,7 @@ test.describe.serial('Cadeaux et réservations', () => {
 
         // Nettoyage : libère le cadeau
         await pageA.getByRole('button', { name: 'Je ne prends plus ce cadeau' }).click();
-        await expect(pageA.getByRole('button', { name: 'Je prends ce cadeau' })).toBeVisible();
+        await expect(pageA.getByText('Cadeau libéré !')).toBeVisible();
         await waitForToastGone(pageA);
     });
 
@@ -293,6 +381,46 @@ test.describe.serial('Cadeaux et réservations', () => {
         await expect(page.getByRole('heading', { name: 'Groupes', exact: true })).toBeVisible();
         // Notre groupe de test (le plus récent) est en tête de la première page
         await expect(page.getByText(groupName)).toBeVisible();
+        await ctx.close();
+    });
+
+    test('backoffice sur téléphone : noms lisibles, actions des groupes et membres dans un menu', async ({ browser }) => {
+        const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+        const page = await ctx.newPage();
+        await page.goto('/backoffice');
+        await page.locator('#swal-login').fill(process.env.BACKOFFICE_USERNAME ?? '');
+        await page.locator('#swal-pass').fill(process.env.BACKOFFICE_PASSWORD ?? '');
+        await page.getByRole('button', { name: 'Connexion' }).click();
+
+        const isFullyShown = (el: Element) => el.scrollWidth <= el.clientWidth;
+        const row = page.locator('.item', { hasText: groupName });
+        const name = row.getByText(groupName, { exact: true });
+        await expect(name).toBeVisible();
+        expect(await name.evaluate(isFullyShown)).toBe(true);
+
+        // Menu du groupe : visible en entier (pas coupé par la carte) et cliquable
+        await row.getByRole('button', { name: 'Actions du groupe' }).click();
+        const menu = page.getByRole('menu');
+        for (const item of [/Renommer/, /Mot de passe/, /Supprimer/]) {
+            await expect(menu.getByRole('menuitem', { name: item })).toBeInViewport({ ratio: 1 });
+        }
+        await menu.getByRole('menuitem', { name: /Renommer/ }).click();
+        await expect(page.locator('.swal2-input')).toBeVisible();
+        await page.getByRole('button', { name: 'Annuler' }).click();
+        await expect(menu).toBeHidden();
+
+        // Membres : nom lisible, actions dans un menu
+        await name.click();
+        const member = row.getByText(/^alice$/i);
+        await expect(member).toBeVisible();
+        expect(await member.evaluate(isFullyShown)).toBe(true);
+        await row.getByRole('button', { name: /Actions de alice/i }).click();
+        for (const item of [/Voir la liste/, /Renommer/, /Rétrograder/, /Supprimer/]) {
+            await expect(menu.getByRole('menuitem', { name: item })).toBeInViewport({ ratio: 1 });
+        }
+        // Échap referme le menu
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
         await ctx.close();
     });
 

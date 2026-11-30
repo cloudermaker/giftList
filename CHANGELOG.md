@@ -4,6 +4,28 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
+## [5.14.0] - 2026-11-19
+
+### Ajouté
+
+- Mode sombre : bouton en haut à droite (automatique, clair ou sombre)
+
+## [5.13.0] - 2026-11-18
+
+### Ajouté
+
+- Bouton « ? » sur un cadeau : date d'ajout, de modification et de réservation
+
+### Corrigé
+
+- Réordonner sa liste ne change plus la date de modification des cadeaux
+
+## [5.12.2] - 2026-11-17
+
+### Corrigé
+
+- Page 404 au lieu d'une erreur sur la liste d'un membre supprimé
+
 ## [5.12.1] - 2026-11-13
 
 ### Corrigé

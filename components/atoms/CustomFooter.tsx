@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ReactNode } from 'react';
+import { useRouter } from 'next/router';
+import { ReactNode, useEffect, useState } from 'react';
 import { FacebookIcon } from '../icons/facebook';
 import { TwitterIcon } from '../icons/twitter';
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
@@ -19,7 +20,7 @@ const FooterLink = ({
     <Link
         href={href}
         prefetch={prefetch}
-        className="flex items-center text-sm font-medium text-neutral-700 hover:text-rougeNoel active:scale-95 transition-all duration-300"
+        className="flex items-center text-sm font-medium text-fg-soft hover:text-rougeNoel active:scale-95 transition-all duration-300"
     >
         <span className="mr-1.5">{emoji}</span>
         {children}
@@ -29,7 +30,7 @@ const FooterLink = ({
 const SocialLink = ({ href, children }: { href: string; children: ReactNode }) => (
     <Link
         href={href}
-        className="p-2 rounded-full bg-white/30 hover:bg-white/50 transition-all duration-300 hover:scale-110 active:scale-95"
+        className="p-2 rounded-full bg-surface/30 hover:bg-surface/50 transition-all duration-300 hover:scale-110 active:scale-95"
         target="_blank"
         rel="noopener noreferrer"
     >
@@ -39,9 +40,17 @@ const SocialLink = ({ href, children }: { href: string; children: ReactNode }) =
 
 export const CustomFooter = () => {
     const { connectedUser } = useCurrentUser();
+    const { asPath, isReady } = useRouter();
+    // Page d'origine transmise au support, calculée côté client (asPath SSR = motif de route sur les pages statiques)
+    const [contactHref, setContactHref] = useState('/contact');
+    useEffect(() => {
+        if (!isReady) return;
+        const path = asPath.split(/[?#]/)[0];
+        setContactHref(path.startsWith('/contact') ? '/contact' : `/contact?from=${encodeURIComponent(path)}`);
+    }, [asPath, isReady]);
 
     return (
-        <footer className="mt-auto inset-x-0 bottom-0 border-t border-neutral-200">
+        <footer className="mt-auto inset-x-0 bottom-0 border-t border-line">
             <div className="container mx-auto max-w-5xl px-4 py-6">
                 <div className="flex flex-col items-center gap-6 md:flex-row md:justify-between">
                     {/* Bloc gauche : tous les liens, sur plusieurs lignes si besoin */}
@@ -49,7 +58,7 @@ export const CustomFooter = () => {
                         <FooterLink href={connectedUser ? '/home' : '/'} emoji="🏠">
                             Accueil
                         </FooterLink>
-                        <FooterLink href="/contact" emoji="✉️">
+                        <FooterLink href={contactHref} emoji="✉️">
                             Nous contacter
                         </FooterLink>
                         <FooterLink href="/help" emoji="❓">
@@ -75,18 +84,18 @@ export const CustomFooter = () => {
                     <div className="flex flex-col items-center gap-6 md:flex-row md:shrink-0">
                         <div className="flex gap-3">
                             <SocialLink href="https://www.facebook.com/malistedecadeaux">
-                                <FacebookIcon className="w-5 text-neutral-600 hover:text-rougeNoel" />
+                                <FacebookIcon className="w-5 text-fg-muted hover:text-rougeNoel" />
                             </SocialLink>
                             <SocialLink href="https://twitter.com/malistedecadeaux">
-                                <TwitterIcon className="w-5 text-neutral-600 hover:text-rougeNoel" />
+                                <TwitterIcon className="w-5 text-fg-muted hover:text-rougeNoel" />
                             </SocialLink>
                         </div>
-                        <div className="text-sm text-neutral-600 flex items-center whitespace-nowrap">
+                        <div className="text-sm text-fg-muted flex items-center whitespace-nowrap">
                             <span className="mr-2">🎁</span>
                             <span className="hidden md:inline">Copyright&nbsp;</span>© {new Date().getFullYear()} PLR
                             <Link
                                 href="/changelog"
-                                className="ml-2 px-2 py-0.5 rounded-full bg-white/30 text-xs text-vertNoel hover:bg-white/50 transition-all"
+                                className="ml-2 px-2 py-0.5 rounded-full bg-surface/30 text-xs text-vertNoel hover:bg-surface/50 transition-all"
                             >
                                 v{jsonPackage.version}
                             </Link>

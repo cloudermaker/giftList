@@ -3,6 +3,7 @@ import { Layout } from '@/components/layout';
 import { PageTitle } from '@/components/atoms/PageTitle';
 import { EHeader } from '@/components/customHeader';
 import CustomButton from '@/components/atoms/customButton';
+import ActionsMenu from '@/components/atoms/ActionsMenu';
 import { getGroupsPage } from '@/lib/db/groupManager';
 import { TGroupApiResult } from './api/group';
 import { Group } from '@prisma/client';
@@ -136,99 +137,87 @@ const GroupRow = ({ group, onRemove, onRename }: TGroupRowProps) => {
     return (
         <div className="item">
             <div
-                className="flex justify-between items-center px-4 py-3 cursor-pointer hover:bg-neutral-50 transition-colors"
+                className="flex justify-between items-center px-4 py-3 cursor-pointer hover:bg-surface-muted transition-colors"
                 onClick={() => setExpanded((v) => !v)}
             >
                 <div className="flex items-center gap-3 flex-1 min-w-0 mr-2">
-                    <span className={`text-indigo-400 transition-transform duration-200 text-xs ${expanded ? 'rotate-90' : ''}`}>
+                    <span className={`text-info-muted transition-transform duration-200 text-xs ${expanded ? 'rotate-90' : ''}`}>
                         ▶
                     </span>
-                    <span className="font-semibold truncate">{groupName}</span>
-                    <span className="hidden md:inline text-xs text-neutral-400 whitespace-nowrap">
-                        {group.createdAt ? DATE_FMT.format(new Date(group.createdAt)) : ''}
-                    </span>
+                    <div className="flex flex-col md:flex-row md:items-center md:gap-3 min-w-0">
+                        <span className="font-semibold break-words md:truncate">{groupName}</span>
+                        <span className="text-xs text-fg-subtle whitespace-nowrap">
+                            {group.createdAt ? DATE_FMT.format(new Date(group.createdAt)) : ''}
+                        </span>
+                    </div>
                 </div>
-                <div className="flex gap-2 md:gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <CustomButton variant="green" size="sm" onClick={renameGroup}>
-                        <span>✏️</span>
-                        <span className="hidden md:inline ml-1">Renommer</span>
-                    </CustomButton>
-                    <CustomButton variant="green" size="sm" onClick={changePassword}>
-                        <span>🔑</span>
-                        <span className="hidden md:inline ml-1">Mot de passe</span>
-                    </CustomButton>
-                    <CustomButton size="sm" onClick={() => onRemove(group.id)}>
-                        <span>🗑️</span>
-                        <span className="hidden md:inline ml-1">Supprimer</span>
-                    </CustomButton>
-                </div>
+                <ActionsMenu
+                    label="Actions du groupe"
+                    actions={[
+                        { icon: '✏️', label: 'Renommer', onClick: renameGroup },
+                        { icon: '🔑', label: 'Mot de passe', onClick: changePassword },
+                        { icon: '🗑️', label: 'Supprimer', onClick: () => onRemove(group.id), danger: true }
+                    ]}
+                />
             </div>
 
             {expanded && (
-                <div className="bg-neutral-50 px-4 py-3 mx-3 mb-3 rounded-lg border border-neutral-200">
+                <div className="bg-surface-muted px-4 py-3 mx-3 mb-3 rounded-lg border border-line">
                     {loading ? (
                         <div className="flex flex-col gap-3">
                             {[...Array(3)].map((_, i) => (
                                 <div key={i} className="flex justify-between items-center">
-                                    <div className="h-4 bg-gray-200 rounded-sm animate-pulse w-1/4" />
+                                    <div className="h-4 bg-surface-strong rounded-sm animate-pulse w-1/4" />
                                     <div className="flex gap-2">
-                                        <div className="h-8 w-20 bg-gray-200 rounded-xl animate-pulse" />
-                                        <div className="h-8 w-20 bg-gray-200 rounded-xl animate-pulse" />
-                                        <div className="h-8 w-24 bg-gray-200 rounded-xl animate-pulse" />
+                                        <div className="h-8 w-20 bg-surface-strong rounded-xl animate-pulse" />
+                                        <div className="h-8 w-20 bg-surface-strong rounded-xl animate-pulse" />
+                                        <div className="h-8 w-24 bg-surface-strong rounded-xl animate-pulse" />
                                     </div>
                                 </div>
                             ))}
                         </div>
                     ) : (
                         <div className="flex flex-col gap-2">
-                            {members.length === 0 && <p className="text-sm text-neutral-400">Aucun membre</p>}
+                            {members.length === 0 && <p className="text-sm text-fg-subtle">Aucun membre</p>}
                             {members.map((member, index) => (
                                 <div
                                     key={member.id}
-                                    className={`flex justify-between items-center ${index > 0 ? 'border-t border-neutral-200 pt-2' : ''}`}
+                                    className={`flex justify-between items-center ${index > 0 ? 'border-t border-line pt-2' : ''}`}
                                 >
-                                    <span className="text-sm flex-1 min-w-0 truncate mr-2">
-                                        {member.name}
+                                    <span className="text-sm flex-1 min-w-0 break-words mr-2">
+                                        <span>{member.name}</span>
                                         {member.isAdmin && (
                                             <span className="ml-2 text-xs text-rougeNoel font-medium">(admin)</span>
                                         )}
                                         {member.createdAt && (
-                                            <span className="hidden md:inline ml-2 text-xs text-neutral-400">
+                                            <span className="block md:inline md:ml-2 text-xs text-fg-subtle">
                                                 {DATE_FMT.format(new Date(member.createdAt))}
                                             </span>
                                         )}
                                     </span>
-                                    <div className="flex gap-2 md:gap-3 shrink-0">
-                                        <CustomButton
-                                            variant="slate"
-                                            size="sm"
-                                            onClick={() => Router.push(`/giftList/${member.id}`)}
-                                        >
-                                            <span>🎁</span>
-                                            <span className="hidden md:inline ml-1">Voir liste</span>
-                                        </CustomButton>
-                                        <CustomButton variant="green" size="sm" onClick={() => renameMember(member)}>
-                                            <span>✏️</span>
-                                            <span className="hidden md:inline ml-1">Renommer</span>
-                                        </CustomButton>
-                                        <CustomButton
-                                            variant={member.isAdmin ? 'red' : 'green'}
-                                            size="sm"
-                                            onClick={() => toggleRole(member)}
-                                        >
-                                            <span>{member.isAdmin ? '⬇️' : '⭐'}</span>
-                                            <span className="hidden md:inline ml-1">
-                                                {member.isAdmin ? 'Rétrograder' : 'Promouvoir'}
-                                            </span>
-                                        </CustomButton>
-                                        <CustomButton size="sm" onClick={() => removeMember(member)}>
-                                            <span>🗑️</span>
-                                            <span className="hidden md:inline ml-1">Supprimer</span>
-                                        </CustomButton>
-                                    </div>
+                                    <ActionsMenu
+                                        label={`Actions de ${member.name}`}
+                                        actions={[
+                                            {
+                                                icon: '🎁',
+                                                label: 'Voir la liste',
+                                                onClick: () => Router.push(`/giftList/${member.id}`)
+                                            },
+                                            { icon: '✏️', label: 'Renommer', onClick: () => renameMember(member) },
+                                            member.isAdmin
+                                                ? { icon: '⬇️', label: 'Rétrograder', onClick: () => toggleRole(member) }
+                                                : { icon: '⭐', label: 'Promouvoir', onClick: () => toggleRole(member) },
+                                            {
+                                                icon: '🗑️',
+                                                label: 'Supprimer',
+                                                onClick: () => removeMember(member),
+                                                danger: true
+                                            }
+                                        ]}
+                                    />
                                 </div>
                             ))}
-                            <div className="border-t border-neutral-200 pt-2">
+                            <div className="border-t border-line pt-2">
                                 <CustomButton variant="green" onClick={addMember}>
                                     Ajouter un membre
                                 </CustomButton>
@@ -247,6 +236,15 @@ type TBackofficeProps = {
     page: number;
     totalCount: number;
     pageSize: number;
+    search: string;
+};
+
+const backofficeUrl = (page: number, search: string): string => {
+    const params = new URLSearchParams();
+    if (page > 1) params.set('page', String(page));
+    if (search) params.set('q', search);
+    const query = params.toString();
+    return query ? `/backoffice?${query}` : '/backoffice';
 };
 
 const Backoffice = ({
@@ -254,10 +252,16 @@ const Backoffice = ({
     isAuthenticated = false,
     page = 1,
     totalCount = 0,
-    pageSize = 10
+    pageSize = 10,
+    search = ''
 }: TBackofficeProps) => {
     const [localGroups, setLocalGroups] = useState<TGroupItem[]>(groups);
     const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+    const [searchInput, setSearchInput] = useState<string>(search);
+
+    useEffect(() => {
+        setSearchInput(search);
+    }, [search]);
 
     // Resynchronise l'état local quand les props SSR changent (navigation client : login, pagination)
     useEffect(() => {
@@ -383,7 +387,41 @@ const Backoffice = ({
                     <CustomButton onClick={logoutBackoffice}>Se déconnecter</CustomButton>
                 </div>
 
-                <h2 className="text-base font-semibold text-gray-600 uppercase tracking-wide mb-4">Groupes</h2>
+                <h2 className="text-base font-semibold text-fg-muted uppercase tracking-wide mb-4">Groupes</h2>
+
+                <form
+                    className="flex flex-col sm:flex-row gap-2 mb-4"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        Router.push(backofficeUrl(1, searchInput.trim()));
+                    }}
+                >
+                    <input
+                        type="search"
+                        aria-label="Rechercher un groupe ou un membre"
+                        className="input-field flex-1"
+                        placeholder="Nom du groupe ou prénom d'un membre"
+                        value={searchInput}
+                        maxLength={100}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                    />
+                    <div className="flex gap-2">
+                        <CustomButton type="submit" onClick={() => undefined}>
+                            Rechercher
+                        </CustomButton>
+                        {search && (
+                            <CustomButton variant="slate" type="button" onClick={() => Router.push(backofficeUrl(1, ''))}>
+                                Effacer
+                            </CustomButton>
+                        )}
+                    </div>
+                </form>
+
+                {search && (
+                    <p className="text-sm text-fg-faint mb-3">
+                        {totalCount} groupe{totalCount > 1 ? 's' : ''} pour « {search} »
+                    </p>
+                )}
 
                 {localGroups.map((group) => (
                     <GroupRow
@@ -398,13 +436,13 @@ const Backoffice = ({
 
                 {totalPages > 1 && (
                     <div className="flex items-center justify-center gap-4 mt-4 mb-2">
-                        <CustomButton disabled={page <= 1} onClick={() => Router.push(`/backoffice?page=${page - 1}`)}>
+                        <CustomButton disabled={page <= 1} onClick={() => Router.push(backofficeUrl(page - 1, search))}>
                             ← Précédent
                         </CustomButton>
-                        <span className="text-sm text-neutral-500">
+                        <span className="text-sm text-fg-faint">
                             Page {page} / {totalPages}
                         </span>
-                        <CustomButton disabled={page >= totalPages} onClick={() => Router.push(`/backoffice?page=${page + 1}`)}>
+                        <CustomButton disabled={page >= totalPages} onClick={() => Router.push(backofficeUrl(page + 1, search))}>
                             Suivant →
                         </CustomButton>
                     </div>
@@ -521,18 +559,18 @@ const IdeasAdmin = () => {
 
     return (
         <div className="mt-12">
-            <h2 className="text-base font-semibold text-gray-600 uppercase tracking-wide mb-4">Boîte à idées</h2>
-            {loaded && ideas.length === 0 && <p className="text-sm text-neutral-400">Aucune idée proposée.</p>}
+            <h2 className="text-base font-semibold text-fg-muted uppercase tracking-wide mb-4">Boîte à idées</h2>
+            {loaded && ideas.length === 0 && <p className="text-sm text-fg-subtle">Aucune idée proposée.</p>}
             {ideas.map((idea) => (
                 <div className="item" key={idea.id}>
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex-1 min-w-0">
-                            <span className="font-medium text-gray-800">{idea.title}</span>
-                            <span className="ml-2 text-xs text-neutral-400 whitespace-nowrap">👍 {idea.likes}</span>
+                            <span className="font-medium text-fg">{idea.title}</span>
+                            <span className="ml-2 text-xs text-fg-subtle whitespace-nowrap">👍 {idea.likes}</span>
                             {idea.doneAt && (
-                                <span className="ml-2 text-xs text-green-600 font-medium whitespace-nowrap">✅ Réalisée</span>
+                                <span className="ml-2 text-xs text-success-fg font-medium whitespace-nowrap">✅ Réalisée</span>
                             )}
-                            {idea.description && <p className="text-xs text-neutral-400 truncate">{idea.description}</p>}
+                            {idea.description && <p className="text-xs text-fg-subtle truncate">{idea.description}</p>}
                         </div>
                         <div className="flex items-center gap-2 md:gap-3 shrink-0 flex-wrap">
                             <CustomButton variant="green" size="sm" onClick={() => toggleDone(idea)}>
@@ -558,16 +596,18 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     const isAuthenticated = context.req.cookies['backoffice_session'] === '1';
 
     if (!isAuthenticated) {
-        return { props: { groups: [], isAuthenticated: false, page: 1, totalCount: 0, pageSize: PAGE_SIZE } };
+        return { props: { groups: [], isAuthenticated: false, page: 1, totalCount: 0, pageSize: PAGE_SIZE, search: '' } };
     }
 
     const page = Math.max(1, parseInt((context.query.page as string) ?? '1', 10) || 1);
-    const { groups, totalCount } = await getGroupsPage(page, PAGE_SIZE);
+    const search = typeof context.query.q === 'string' ? context.query.q.slice(0, 100) : '';
+    const { groups, totalCount } = await getGroupsPage(page, PAGE_SIZE, search);
 
     return {
         props: {
             isAuthenticated: true,
             page,
+            search,
             totalCount,
             pageSize: PAGE_SIZE,
             groups: groups.map((group) => ({
